@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قصر شهد — هدية ليلة رأس السنة ٢٠٢٧</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Cairo:wght@300;400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            amiri: ['var(--site-font, "IBM Plex Sans Arabic")', 'sans-serif'],
+            tajawal: ['var(--site-font, "IBM Plex Sans Arabic")', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root { --site-font: 'IBM Plex Sans Arabic'; }
+    html, body, button, input, select, textarea, p, span, div, a, li, blockquote, strong, em, small {
+      font-family: var(--site-font), sans-serif;
+    }
+    body,
+    body * {
+      font-family: var(--site-font), sans-serif !important;
+    }
+    body {
+      background-color: #140308;
+      color: #f7efe2;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    html.day-mode body {
+      background-color: #fbf6ee;
+      color: #2b0912;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ظهور تدريجي عند التمرير لأسفل (Scroll Reveal) */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-item,
+      .reveal-item.is-visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
+
+    @keyframes snowFall {
+      0% { transform: translateY(-10vh) translateX(0px); opacity: 0; }
+      15%, 85% { opacity: 0.85; }
+      100% { transform: translateY(105vh) translateX(26px); opacity: 0; }
+    }
+    @keyframes sparkBurst {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+    @keyframes roomFade {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .room-fade { animation: roomFade 0.45s cubic-bezier(0.22,1,0.36,1) forwards; }
+
+    .cropped-note-frame {
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      position: relative;
+      border-radius: 0.75rem;
+    }
+    .cropped-note-frame img {
+      width: 100%;
+      height: 126%;
+      object-fit: cover;
+      object-position: 50% 48%;
+      transform: translateY(-10%);
+      display: block;
+    }
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: rgba(38, 8, 18, 0.96);
+      color: #f7efe2;
+      border: 1px solid rgba(212, 175, 55, 0.65);
+      font-family: var(--site-font), sans-serif !important;
+    }
+  </style>
+</head>
+<body class="relative">
+  <!-- طبقة الثلج -->
+  <div id="snowLayer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- الألعاب النارية -->
+  <div id="fireworksLayer" class="fixed inset-0 pointer-events-none z-[120] overflow-hidden"></div>
+
+  <!-- إشعار Toast -->
+  <div id="toastBox" class="fixed top-5 left-1/2 -translate-x-1/2 z-[140] px-5 py-2.5 rounded-full border border-[#d4af37]/70 bg-[#260812]/95 text-[#f5e6b3] font-amiri text-sm sm:text-base shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <!-- عنصر الصوت -->
+  <audio id="palaceAudio" preload="none">
+    <source id="palaceAudioSource" type="audio/mpeg" />
+  </audio>
+
+  <!-- المقدمة السينمائية -->
+  <section id="introCurtain" class="fixed inset-0 z-[110] flex flex-col items-center justify-center px-6 text-center bg-[#0b0205] text-[#f7efe2] transition-opacity duration-700">
+    <div id="introAura" class="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-1000" style="background: radial-gradient(circle at 50% 45%, rgba(114,9,35,0.55), rgba(212,175,55,0.14) 42%, transparent 72%);"></div>
+    <div class="relative z-10 max-w-2xl space-y-6">
+      <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-[#d4af37]/40 bg-[#720923]/25 text-xs text-[#f5e6b3]">
+        ❄️ ليلة رأس السنة ٢٠٢٧ • ١ يناير ٠٠:٠٠ ❄️
+      </div>
+      <div class="text-[#d4af37] text-2xl tracking-[0.35em]">✦ ✧ ✦</div>
+      <div class="min-h-[150px] flex flex-col items-center justify-center space-y-3 font-amiri text-2xl sm:text-4xl leading-relaxed">
+        <p id="introL1" class="opacity-0 transition-opacity duration-700 text-[#f5e6b3]">في منتصف ليلِ شتاءٍ يفتحُ بابَ عامٍ جديد...</p>
+        <p id="introL2" class="opacity-0 transition-opacity duration-700 text-[#e6c875]">تُضاءُ نوافذُ قصرٍ صيغَ بحروفِ الوفاءِ لأجلِكِ شهد.</p>
+        <p id="introL3" class="opacity-0 transition-opacity duration-700 text-xl sm:text-2xl text-[#d6c3a5] italic">من ليبيا حيثُ يهمسُ الشتاء، إلى العراق حيثُ يسكنُ القلب...</p>
+      </div>
+      <div id="introBtns" class="pt-4 flex flex-wrap items-center justify-center gap-4 opacity-0 transition-opacity duration-700">
+        <button onclick="enterPalace(true)" class="px-8 py-3.5 rounded-full bg-gradient-to-r from-[#720923] via-[#8f0d2d] to-[#720923] border border-[#d4af37] text-[#f5e6b3] font-amiri text-xl hover:scale-105 transition-transform shadow-xl cursor-pointer">
+          دخول قصر ٢٠٢٧ ❄️
+        </button>
+        <button onclick="enterPalace(false)" class="px-5 py-2.5 rounded-full border border-[#d4af37]/30 text-xs sm:text-sm text-[#d6c3a5] hover:text-[#f5e6b3] cursor-pointer">
+          تجاوز المقدمة
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- الشريط العلوي -->
+  <header id="palaceHeader" class="sticky top-0 z-40 border-b border-[#d4af37]/25 backdrop-blur-xl bg-[#140308]/85 transition-colors duration-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <button onclick="navigateRoom('hall')" class="flex items-center gap-3 text-right cursor-pointer group">
+        <div class="w-10 h-10 rounded-full overflow-hidden border border-[#d4af37]/70 bg-gradient-to-br from-[#720923] to-[#2b0711] flex items-center justify-center font-amiri text-xl text-[#f5e6b3] shrink-0">
+          <img src="images/my-girl.jpg" loading="lazy" decoding="async" alt="شهد" onerror="this.style.display='none'" class="w-full h-full object-cover" />
+        </div>
+        <div>
+          <div class="font-amiri text-lg sm:text-xl font-bold text-[#d4af37]">قصر شهد • ٢٠٢٧</div>
+          <div class="text-[11px] opacity-75">١ يناير ٢٠٢٧ • من ليبيا إلى العراق</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button onclick="triggerCelebration()" class="px-3 py-1.5 rounded-full border border-[#d4af37]/45 bg-[#720923]/25 hover:bg-[#720923]/45 text-xs font-amiri text-[#f5e6b3] cursor-pointer">
+          🎆 ٢٠٢٧
+        </button>
+        <button onclick="toggleSnow()" title="تبديل الثلج" class="p-2 rounded-full border border-[#d4af37]/35 hover:border-[#d4af37] cursor-pointer text-xs">
+          ❄️
+        </button>
+        <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-full border border-[#d4af37]/35 hover:border-[#d4af37] text-xs flex items-center gap-1 cursor-pointer">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel" class="hidden sm:inline">نهاري</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-2">
+      <div class="min-w-0 flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-nav="hall" onclick="navigateRoom('hall')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">🏰 بهو القصر</button>
+        <button data-nav="library" onclick="navigateRoom('library')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">📜 مكتبة الكبسولات</button>
+        <button data-nav="museum" onclick="navigateRoom('museum')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">🏛️ متحف ذكرياتنا</button>
+        <button data-nav="map" onclick="navigateRoom('map')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">🗺️ الخريطة والمسافة</button>
+        <button data-nav="balcony" onclick="navigateRoom('balcony')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">✨ شرفة النجوم</button>
+        <button data-nav="garden" onclick="navigateRoom('garden')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">🌹 حديقة شهد</button>
+        <button data-nav="confessions" onclick="navigateRoom('confessions')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">🕯️ قاعة الاعترافات</button>
+        <button data-nav="calendar" onclick="navigateRoom('calendar')" class="nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer">📅 تقويم حكايتنا</button>
+        <button id="secretNavBtn" data-nav="secret" onclick="navigateRoom('secret')" class="nav-btn hidden shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-[#d4af37]/60 text-[#d4af37] cursor-pointer">🗝️ غرفة الأسرار</button>
+      </div>
+      <label for="fontSelector" title="اختاري خط الموقع" class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[#d4af37]/45 bg-[#720923]/20 text-xs text-[#f5e6b3]">
+        <span aria-hidden="true" class="font-bold text-[#d4af37]">Aa</span>
+        <span class="hidden sm:inline">الخط</span>
+        <select id="fontSelector" onchange="changeFontPreset(this.value)" aria-label="اختيار خط الموقع" class="w-[112px] bg-transparent text-xs text-[#f5e6b3] outline-none cursor-pointer">
+          <option value="ibm">IBM Plex Arabic</option>
+          <option value="cairo">Cairo</option>
+          <option value="tajawal">Tajawal</option>
+          <option value="noto">Noto Sans Arabic</option>
+          <option value="almarai">Almarai</option>
+        </select>
+      </label>
+    </nav>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-20">
+    <!-- 1. البهو -->
+    <section id="room-hall" class="room-sec room-fade space-y-10">
+      <div class="rounded-3xl p-6 sm:p-12 text-center border border-[#d4af37]/35 bg-[#260812]/70 backdrop-blur-md shadow-2xl space-y-6">
+        <div class="inline-flex px-4 py-1.5 rounded-full border border-[#d4af37]/40 bg-[#720923]/20 text-xs sm:text-sm">
+          ❄️ هدية ليلة رأس السنة • ١ يناير ٢٠٢٧ ❄️
+        </div>
+        <h1 class="font-amiri text-3xl sm:text-5xl md:text-6xl font-bold text-[#d4af37] leading-snug">
+          أهلاً بكِ في قصرِكِ حبيبتي في مطلع ٢٠٢٧
+        </h1>
+        <p class="font-amiri text-xl sm:text-2xl leading-relaxed opacity-90 max-w-3xl mx-auto">
+          مع دقاتِ منتصف الليلِ في أولِ يومٍ من عام ٢٠٢٧، فتحتُ لكِ هذا القصرَ الشتويَّ الدافئ؛ ليكونَ بيتًا يجمعُ كبسولاتِ حبرنا وأحلامنا بين ليبيا والعراق.
+        </p>
+        <div class="h-px bg-gradient-to-r from-transparent via-[#d4af37]/60 to-transparent max-w-xl mx-auto"></div>
+        <div class="space-y-1">
+          <div class="text-xs text-[#d4af37] tracking-widest">همسةُ ليلةِ رأس السنة ٢٠٢٧</div>
+          <p id="rotatingWhisper" class="font-amiri italic text-xl sm:text-2xl min-h-[2.5rem]"></p>
+        </div>
+        <div class="pt-2 flex flex-wrap justify-center gap-3">
+          <button onclick="navigateRoom('library')" class="px-6 py-3 rounded-full bg-[#720923] hover:bg-[#8f0d2d] text-[#f5e6b3] border border-[#d4af37]/60 font-amiri text-lg cursor-pointer">
+            اقرئي الكبسولات ❄️
+          </button>
+          <button onclick="navigateRoom('balcony')" class="px-6 py-3 rounded-full border border-[#d4af37]/45 hover:border-[#d4af37] font-amiri text-lg cursor-pointer">
+            عدّاد اللقاء وأمنية ٢٠٢٧ ✨
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div onclick="navigateRoom('library')" class="rounded-2xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 hover:border-[#d4af37]/70 transition-all cursor-pointer space-y-2">
+          <div class="text-2xl">📜</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">مكتبة الكبسولات</h3>
+          <p class="text-sm opacity-80 leading-relaxed">كبسولاتكِ الزمنية المرقّمة مع «ما لم يقله النص» وخزينة «ما لم تقرأه شهد بعد».</p>
+        </div>
+        <div onclick="navigateRoom('museum')" class="rounded-2xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 hover:border-[#d4af37]/70 transition-all cursor-pointer space-y-2">
+          <div class="text-2xl">🏛️</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">متحف ذكرياتنا</h3>
+          <p class="text-sm opacity-80 leading-relaxed">تسجيلاتنا الصوتية، وأروقة الصور واللوحات الرمزية، ومقارنة عامَي ٢٠٢٥ و٢٠٢٦.</p>
+        </div>
+        <div onclick="navigateRoom('map')" class="rounded-2xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 hover:border-[#d4af37]/70 transition-all cursor-pointer space-y-2">
+          <div class="text-2xl">🗺️</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">الخريطة والمسافة</h3>
+          <p class="text-sm opacity-80 leading-relaxed">خريطة المسار بين ليبيا والعراق، قوس المسافة، وروابط القيادة في خرائط قوقل.</p>
+        </div>
+        <div onclick="navigateRoom('balcony')" class="rounded-2xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 hover:border-[#d4af37]/70 transition-all cursor-pointer space-y-2">
+          <div class="text-2xl">✨</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">شرفة النجوم</h3>
+          <p class="text-sm opacity-80 leading-relaxed">١٠ نجوم تهمس بنصوص أدبية، أمنية ٢٠٢٧، رسالة اللقاء، وعدّاد الانتظار.</p>
+        </div>
+        <div onclick="navigateRoom('garden')" class="rounded-2xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 hover:border-[#d4af37]/70 transition-all cursor-pointer space-y-2">
+          <div class="text-2xl">🌹</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">حديقة شهد</h3>
+          <p class="text-sm opacity-80 leading-relaxed">شجرة باسمكِ تتفتح أزهارها، نافورة شعر، فراشات، وركن أسماء الدلال الثمانية.</p>
+        </div>
+        <div onclick="navigateRoom('calendar')" class="rounded-2xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 hover:border-[#d4af37]/70 transition-all cursor-pointer space-y-2">
+          <div class="text-2xl">📅</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">تقويم حكايتنا</h3>
+          <p class="text-sm opacity-80 leading-relaxed">تواريخنا الثمينة وفي مقدمتها ١ يناير ٢٠٢٧ وأعياد ميلادنا.</p>
+        </div>
+      </div>
+
+      <div onclick="discoverSecretRoom()" class="rounded-2xl p-5 border border-dashed border-[#d4af37]/45 text-center cursor-pointer hover:border-[#d4af37] transition-all bg-[#260812]/40">
+        <p class="font-amiri text-lg sm:text-xl text-[#d4af37]">
+          ✦ على الجدارِ الجنوبيِّ للبهوِ نقشٌ خافتٌ في ليلةِ رأسِ السنة: «خلفَ الستارِ بابٌ لا يُرى إلا لمن يلمسُ النقشَ ويحفظُ ميلادَ النورَين...» ✦
+        </p>
+        <span class="text-xs opacity-70 block mt-1">اضغطي لتفحّص النقش</span>
+      </div>
+    </section>
+
+    <!-- 2. مكتبة الكبسولات -->
+    <section id="room-library" class="room-sec room-fade hidden space-y-8">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <div class="text-xs text-[#d4af37] tracking-widest">مخطوطات وكبسولات الزمن</div>
+        <h2 class="font-amiri text-4xl font-bold text-[#d4af37]">مكتبة رسائلي وكبسولاتي</h2>
+      </div>
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-2xl border border-[#d4af37]/30 bg-[#260812]/65">
+        <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar w-full md:w-auto"></div>
+        <button onclick="toggleSortOrder()" class="px-4 py-2 rounded-xl border border-[#d4af37]/35 text-xs sm:text-sm cursor-pointer">
+          الترتيب: <span id="sortLabel">الأقدم ← الأحدث</span>
+        </button>
+      </div>
+      <div id="lettersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+      <div class="rounded-3xl p-6 sm:p-8 border border-[#d4af37]/50 bg-[#260812]/70 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">ما لم تقرأه شهد بعد</h3>
+            <p class="text-xs opacity-80">افتحيها بمفتاح تاريخ الميلاد (15/10/2005 أو 30/04/2005).</p>
+          </div>
+          <span id="unreadBadge" class="px-3 py-1 rounded-full text-xs border border-[#d4af37]/40 bg-[#720923]/30">🔒 مغلق</span>
+        </div>
+        <div id="unreadBox" class="flex flex-col sm:flex-row gap-3 max-w-xl">
+          <input id="unreadKeyInput" placeholder="15/10/2005 أو 30/04/2005" class="flex-1 px-4 py-2 rounded-xl bg-black/25 border border-[#d4af37]/40 text-sm" />
+          <button onclick="unlockUnread()" class="px-6 py-2 rounded-xl bg-[#720923] border border-[#d4af37] text-[#f5e6b3] text-sm cursor-pointer">فتح الخزينة</button>
+        </div>
+        <div id="unreadContent" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 pt-2"></div>
+      </div>
+    </section>
+
+    <!-- 3. متحف ذكرياتنا -->
+    <section id="room-museum" class="room-sec room-fade hidden space-y-10">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <div class="text-xs text-[#d4af37] tracking-widest">بين طرابلس وبغداد</div>
+        <h2 class="font-amiri text-4xl font-bold text-[#d4af37]">متحف ذكرياتنا</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="rounded-3xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 space-y-3">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">🎙️ تسجيلاتي الصوتية إليكِ</h3>
+          <div id="myVoiceList" class="space-y-2"></div>
+        </div>
+        <div class="rounded-3xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 space-y-3">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">💎 مقتنياتي من صوتِكِ</h3>
+          <div id="herVoiceList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="rounded-3xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 space-y-4">
+        <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">🖼️ أروقة الذكرى واللوحات الرمزية</h3>
+        <div id="museumGallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+      </div>
+
+      <div class="rounded-3xl p-6 border border-[#d4af37]/30 bg-[#260812]/65 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">🕰️ الخطُّ الزمني لصورنا (٢٠٢٥ – ٢٠٢٦)</h3>
+            <p class="text-xs opacity-80">٣٧ صورة محفوظة من رحلتنا.</p>
+          </div>
+          <button onclick="openSlideshow()" class="px-5 py-2 rounded-full bg-[#720923] border border-[#d4af37] text-[#f5e6b3] font-amiri text-base cursor-pointer">
+            🎬 تشغيل القصة المصوّرة
+          </button>
+        </div>
+        <div id="timelineGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 4. الخريطة والمسافة -->
+    <section id="room-map" class="room-sec room-fade hidden space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <div class="text-xs text-[#d4af37] tracking-widest">بين طرابلس وبغداد • تصوير قمر صناعي</div>
+        <h2 class="font-amiri text-4xl font-bold text-[#d4af37]">🗺️ الخريطة والمسافة</h2>
+      </div>
+      <div class="rounded-3xl p-5 sm:p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="focusMap('iraq')" class="px-3.5 py-1.5 rounded-full text-xs border border-[#d4af37]/40 cursor-pointer">🇮🇶 بغداد</button>
+            <button onclick="focusMap('libya')" class="px-3.5 py-1.5 rounded-full text-xs border border-[#d4af37]/40 cursor-pointer">🇱🇾 طرابلس</button>
+            <button onclick="focusMap('route')" class="px-3.5 py-1.5 rounded-full text-xs border bg-[#720923] border-[#d4af37] cursor-pointer">✦ المسار الكامل</button>
+          </div>
+          <a href="https://www.google.com/maps/dir/?api=1&origin=Tripoli,Libya&destination=Baghdad,Iraq&travelmode=driving" target="_blank" rel="noopener noreferrer" class="px-4 py-1.5 rounded-full border border-[#d4af37]/50 hover:bg-[#d4af37]/15 text-xs">
+            فتح مسار السيارة في خرائط قوقل ↗
+          </a>
+        </div>
+        <div class="rounded-2xl overflow-hidden border-2 border-[#d4af37]/50 bg-[#071525] shadow-2xl">
+          <div id="leafletMapBox" class="w-full h-[400px] sm:h-[460px]"></div>
+        </div>
+        <p class="text-center font-amiri text-lg text-[#d4af37]">
+          من ليبيا إلى العراق: ٢,٦٥٠ كم على صور الأقمار الصناعية، ولا يقطعُها الحنينُ أبداً.
+        </p>
+      </div>
+    </section>
+
+    <!-- 5. شرفة النجوم -->
+    <section id="room-balcony" class="room-sec room-fade hidden space-y-8">
+      <div class="text-center space-y-2">
+        <div class="text-xs text-[#d4af37] tracking-widest">تحت سماءِ شتاء ٢٠٢٧</div>
+        <h2 class="font-amiri text-4xl font-bold text-[#d4af37]">✨ شرفة النجوم</h2>
+      </div>
+      <div class="rounded-3xl p-4 border border-[#d4af37]/35 bg-[#060916] space-y-4">
+        <canvas id="starCanvas" class="w-full h-[300px] sm:h-[360px] rounded-2xl block cursor-pointer"></canvas>
+        <div id="starWhisper" class="hidden p-4 rounded-2xl border border-[#d4af37]/50 bg-[#720923]/30 text-center font-amiri text-xl text-[#f5e6b3]"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">⏳ عدّاد اللقاء المنتظر</h3>
+          <div id="countdownRings" class="grid grid-cols-5 gap-2 text-center"></div>
+        </div>
+        <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-3">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">🌠 أمنيتكِ لعام ٢٠٢٧</h3>
+          <p id="wishDisplay" class="font-amiri text-lg text-[#f5e6b3]"></p>
+          <div class="flex gap-2">
+            <input id="wishInput" placeholder="اكتبي أمنيتكِ..." class="flex-1 px-3.5 py-2 rounded-xl bg-black/25 border border-[#d4af37]/40 text-sm" />
+            <button onclick="saveWish()" class="px-4 py-2 rounded-xl bg-[#720923] border border-[#d4af37] text-[#f5e6b3] text-sm cursor-pointer">حفظ</button>
+          </div>
+        </div>
+      </div>
+      <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4">
+        <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">قائمة أحلامنا وأمنياتنا</h3>
+        <div class="flex gap-2">
+          <input id="dreamInput" placeholder="أضيفي حلمًا جديدًا..." class="flex-1 px-4 py-2 rounded-xl bg-black/25 border border-[#d4af37]/40 text-sm" />
+          <button onclick="addDream()" class="px-5 py-2 rounded-xl bg-[#720923] border border-[#d4af37] text-[#f5e6b3] text-sm cursor-pointer">+ إضافة</button>
+        </div>
+        <div id="dreamsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 6. حديقة شهد -->
+    <section id="room-garden" class="room-sec room-fade hidden space-y-8">
+      <div class="text-center space-y-2">
+        <div class="text-xs text-[#d4af37] tracking-widest">ورودٌ عنابية وشتاءٌ ذهبي</div>
+        <h2 class="font-amiri text-4xl font-bold text-[#d4af37]">حديقة شهد</h2>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4 text-center">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">🌳 شجرة شهد</h3>
+          <div class="text-5xl">🌳</div>
+          <div id="treeBlooms" class="flex justify-center gap-1 min-h-[28px]"></div>
+          <p id="treeMsg" class="font-amiri text-xl min-h-[3.5rem]">اضغطي على الزر أدناه لتتفتح زهرةٌ على شجرة شهد...</p>
+          <button onclick="bloomTree()" class="w-full py-2.5 rounded-2xl bg-[#720923] border border-[#d4af37] text-[#f5e6b3] font-amiri text-lg cursor-pointer">🌸 أزهري رسالةً جديدة</button>
+        </div>
+        <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4 text-center">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">⛲ نافورة القصيد</h3>
+          <div class="text-5xl">⛲</div>
+          <blockquote id="fountainVerse" class="font-amiri text-xl leading-loose min-h-[3.5rem]"></blockquote>
+          <div id="fountainCap" class="text-xs text-[#d4af37]"></div>
+          <button onclick="nextVerse()" class="w-full py-2.5 rounded-2xl border border-[#d4af37]/50 font-amiri text-lg cursor-pointer">💧 بيتٌ جديد من النافورة</button>
+        </div>
+      </div>
+      <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">🦋 فراشات الأمنيات</h3>
+          <button onclick="addButterfly()" class="px-3.5 py-1.5 rounded-full border border-[#d4af37]/40 text-xs cursor-pointer">+ إطلاق فراشة</button>
+        </div>
+        <div id="butterfliesBox" class="flex flex-wrap gap-3"></div>
+        <div id="butterflyBanner" class="hidden p-4 rounded-2xl border border-[#d4af37]/50 bg-[#720923]/20 text-center font-amiri text-xl"></div>
+      </div>
+      <div class="rounded-3xl p-6 border border-[#d4af37]/35 bg-[#260812]/70 space-y-4">
+        <h3 class="font-amiri text-2xl font-bold text-[#d4af37] text-center">ركنُ أسماءِ الدلالِ الثمانية</h3>
+        <div id="petGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div id="petDetail" class="p-4 rounded-2xl border border-[#d4af37]/35 bg-black/20 text-center font-amiri text-xl"></div>
+      </div>
+    </section>
+
+    <!-- 7. قاعة الاعترافات -->
+    <section id="room-confessions" class="room-sec room-fade hidden max-w-4xl mx-auto space-y-6">
+      <h2 class="font-amiri text-4xl font-bold text-[#d4af37] text-center">🕯️ قاعة الاعترافات</h2>
+      <div id="confessionsGrid" class="space-y-6"></div>
+    </section>
+
+    <!-- 8. تقويم حكايتنا -->
+    <section id="room-calendar" class="room-sec room-fade hidden max-w-4xl mx-auto space-y-6">
+      <h2 class="font-amiri text-4xl font-bold text-[#d4af37] text-center">📅 تقويم حكايتنا</h2>
+      <div id="milestonesGrid" class="space-y-3"></div>
+    </section>
+
+    <!-- 9. غرفة الأسرار -->
+    <section id="room-secret" class="room-sec room-fade hidden max-w-3xl mx-auto space-y-6">
+      <h2 class="font-amiri text-4xl font-bold text-[#d4af37] text-center">🗝️ غرفة الأسرار</h2>
+      <div id="secretLockBox" class="rounded-3xl p-8 border border-[#d4af37]/45 bg-[#260812]/75 text-center space-y-4">
+        <p class="font-amiri text-xl">أدخلي أحد تاريخَي الميلاد (<strong class="text-[#d4af37]">15/10/2005</strong> أو <strong class="text-[#d4af37]">30/04/2005</strong>) أو اكتبي «ليبيا والعراق».</p>
+        <input id="secretInput" placeholder="اكتبي المفتاح هنا..." class="w-full px-4 py-3 rounded-xl bg-black/25 border border-[#d4af37]/40 text-sm" />
+        <button onclick="unlockSecret()" class="w-full py-3 rounded-xl bg-[#720923] border border-[#d4af37] text-[#f5e6b3] font-amiri text-xl cursor-pointer">فتح الغرفة</button>
+        <p id="secretMsg" class="text-xs text-[#d4af37]"></p>
+      </div>
+      <div id="secretContent" class="hidden rounded-3xl p-8 border border-[#d4af37]/60 bg-[#1c060d]/90 font-amiri text-xl sm:text-2xl leading-[2.1] space-y-4">
+        <h3 class="text-3xl font-bold text-[#d4af37]">إلى شهودتي التي وجدتِ السّر</h3>
+        <p>حبيبتي، وصولُكِ إلى هذه الغرفةِ يعني أنَّكِ فتّشتِ في زوايا القصرِ بقلبٍ مُحبٍّ وفضولٍ جميل.</p>
+        <p>أعدُكِ أن أبقى السندَ الذي لا يميل، والقلبَ الذي يختارُكِ في كلِّ عامٍ جديد رغم المسافة بين ليبيا والعراق.</p>
+        <p class="text-[#d4af37]">كلُّ عامٍ وأنتِ نبضُ قصرِي حبّ حياتي.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- مشغّل الأغاني الدائري المنبثق مع قائمة التشغيل -->
+  <div class="fixed bottom-5 left-5 z-50">
+    <button id="musicFab" onclick="toggleMusicPanel(true)" title="فتح قائمة التشغيل" class="w-14 h-14 rounded-full flex items-center justify-center bg-gradient-to-br from-[#8f0d2d] to-[#1c040b] border-2 border-[#d4af37] text-[#f5e6b3] shadow-2xl cursor-pointer hover:scale-105 transition-transform">
+      🎵
+    </button>
+    <div id="musicPanel" class="hidden w-80 rounded-3xl p-4 border border-[#d4af37]/70 bg-[#1e050d]/95 backdrop-blur-md shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="truncate">
+          <div class="text-[10px] text-[#d4af37]">موسيقى قصر شهد</div>
+          <div id="musicTitle" class="font-amiri text-base text-[#f5e6b3] truncate"></div>
+        </div>
+        <button onclick="toggleMusicPanel(false)" class="px-2.5 py-1 rounded-full border border-[#d4af37]/30 text-xs cursor-pointer">✕</button>
+      </div>
+      <input id="musicSeek" type="range" min="0" max="100" value="0" oninput="seekAudio(this.value)" class="w-full accent-[#d4af37] h-1.5 cursor-pointer" />
+      <div class="flex justify-between text-[11px] font-mono opacity-80">
+        <span id="musicCur">00:00</span>
+        <span id="musicDur">00:00</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <button onclick="prevSong()" class="px-3 py-1.5 rounded-full border border-[#d4af37]/35 text-xs cursor-pointer">⏮</button>
+        <button id="musicPlayBtn" onclick="togglePlay()" class="px-4 py-1.5 rounded-full bg-[#720923] border border-[#d4af37] text-[#f5e6b3] text-xs cursor-pointer">▶ تشغيل</button>
+        <button onclick="nextSong()" class="px-3 py-1.5 rounded-full border border-[#d4af37]/35 text-xs cursor-pointer">⏭</button>
+        <button onclick="toggleMute()" id="muteBtn" class="px-2.5 py-1.5 rounded-full border border-[#d4af37]/35 text-xs cursor-pointer">🔊</button>
+      </div>
+      <div id="playlistBox" class="border-t border-[#d4af37]/20 pt-2 max-h-40 overflow-y-auto space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightboxModal" onclick="if(event.target===this) closeLightbox()" class="hidden fixed inset-0 z-[120] bg-black/85 items-center justify-center p-4">
+    <div class="max-w-3xl w-full rounded-3xl p-6 border border-[#d4af37]/60 bg-[#1e050d] space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="lbTitle" class="font-amiri text-2xl text-[#d4af37] font-bold"></h3>
+        <button onclick="closeLightbox()" class="px-3 py-1 rounded-full border border-[#d4af37]/40 text-xs cursor-pointer">✕</button>
+      </div>
+      <img id="lbImg" src="" alt="" class="w-full max-h-[65vh] object-contain rounded-xl mx-auto" />
+      <p id="lbCap" class="font-amiri text-lg opacity-90"></p>
+    </div>
+  </div>
+
+  <!-- Slideshow -->
+  <div id="slideshowModal" class="hidden fixed inset-0 z-[125] bg-black/92 items-center justify-center p-4">
+    <div class="max-w-4xl w-full rounded-3xl p-6 border border-[#d4af37]/60 bg-[#1e050d] text-center space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="slideTitle" class="font-amiri text-2xl text-[#f5e6b3]"></h3>
+        <button onclick="closeSlideshow()" class="px-3 py-1 rounded-full border border-[#d4af37]/40 text-xs cursor-pointer">✕</button>
+      </div>
+      <img id="slideImg" src="" alt="" class="max-h-[60vh] mx-auto object-contain rounded-xl" />
+      <div class="flex justify-center gap-3">
+        <button onclick="stepSlide(-1)" class="px-4 py-2 rounded-full border border-[#d4af37]/40 text-sm cursor-pointer">السابقة</button>
+        <button id="slideAutoBtn" onclick="toggleSlideAuto()" class="px-5 py-2 rounded-full bg-[#720923] border border-[#d4af37] text-[#f5e6b3] text-sm cursor-pointer">⏸ إيقاف مؤقت</button>
+        <button onclick="stepSlide(1)" class="px-4 py-2 rounded-full border border-[#d4af37]/40 text-sm cursor-pointer">التالية</button>
+      </div>
+      <div id="slideCounter" class="text-xs opacity-75"></div>
+    </div>
+  </div>
+
+  <footer class="border-t border-[#d4af37]/20 mt-16 py-8 px-4 text-center text-xs opacity-80">
+    <p class="font-amiri text-lg text-[#d4af37]">قصر شهد • هدية رأس السنة ١ يناير ٢٠٢٧ • بين ليبيا والعراق</p>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'qasr_shahad_2027_v2';
+    const TIMELINE_FILES = [
+      '2025-12-13.JPG', '2025-12-15.JPG', '2025-12-151.JPG',
+      '2025-12-152.JPG', '2025-12-153.JPG', '2025-12-154.JPG', '2025-12-155.JPG',
+      '2025-12-156.JPG', '2025-12-157.JPG', '2025-12-20.JPG', '2025-12-25.JPG',
+      '2025-12-251.JPG', '2025-12-252.JPG', '2026-1-20.JPG',
+      '2026-1-201.JPG', '2026-1-202.JPG', '2026-1-203.JPG', '2026-1-204.JPG',
+      '2026-1-206.JPG', '2026-1-27.jpg', '2026-1-27-0.jpg', '2026-2-9.jpg',
+      '2026-4-15.jpg', '2026-4-27.jpg', '2026-4-30.jpg', '2026-7-22.jpg',
+      '2026-10-11.jpg', '2026-10-111.jpg', '2026-10-112.jpg', '2026-10-15-0.jpg',
+      '2026-12-18.jpg', '2026-12-18-1.webp', 'screenshot-2026-12-18.png',
+      'C7FA3D24-E372-4671-8C1A-DE94F60FA403.JPG', 'IMG_0592.jpg', 'IMG_0610.JPG',
+      'IMG_20261218_050137_151.jpg'
+    ];
+    const STARS_DATA = [
+      { x: 0.10, y: 0.26, text: 'نجمة ٢٠٢٧: في كلِّ ليلةٍ أرفعُ اسمَكِ إلى سماءٍ لا تنام.' },
+      { x: 0.19, y: 0.68, text: 'نجمةُ الحبر: لو لم أكتبْ لكِ، لظلّت الكلماتُ ناقصةً في صدري.' },
+      { x: 0.28, y: 0.34, text: 'نجمةُ ليبيا: هنا يبدأُ الحنينُ ويمتدُّ حتى يلمسَ قلبَكِ.' },
+      { x: 0.38, y: 0.74, text: 'نجمةُ السهر: أرقُ الليلِ يهونُ حين يبدأُ باسمِكِ.' },
+      { x: 0.47, y: 0.24, text: 'نجمةُ الوعد: سيجمعنا اللهُ على خيرٍ دون فواصل.' },
+      { x: 0.56, y: 0.62, text: 'نجمةُ العراق: هناك تسكنُ ضحكتُكِ التي تضيءُ عتمتي.' },
+      { x: 0.66, y: 0.30, text: 'نجمةُ الأمان: وجودُكِ في حياتي طمأنينةٌ لا تشيخ.' },
+      { x: 0.75, y: 0.70, text: 'نجمةُ الوفاء: ما تغيّرَ نبضِي منذ أولِ كبسولةٍ كتبتُها.' },
+      { x: 0.84, y: 0.36, text: 'نجمةُ الشتاء: يبردُ كلُّ شيءٍ إلا ذكراكِ في القلب.' },
+      { x: 0.92, y: 0.60, text: 'نجمةُ شهد: أنتِ المعنى الذي أختارهُ في كلِّ عامٍ جديد.' }
+    ];
+    const BG_STARS = Array.from({ length: 140 }, (_, i) => ({
+      x: ((i * 73 + 19) % 1000) / 1000,
+      y: ((i * 137 + 41) % 1000) / 1000,
+      r: 0.6 + (i % 3) * 0.55,
+      phase: i * 0.45
+    }));
+
+    const DEFAULT_STATE = {
+      theme: 'dark',
+      snowEnabled: true,
+      currentRoom: 'hall',
+      fontPreset: 'ibm',
+      targetMeetingDate: '2033-04-01T18:00:00',
+      secretDiscovered: false,
+      secretUnlocked: false,
+      unreadUnlocked: false,
+      newYearWish2027: 'أن يجمعنا اللهُ في عام ٢٠٢٧ على خيرٍ وطمأنينة، وأن تبقى ضحكتُكِ مضيئةً في كلِّ فصلٍ من فصولِ العمر.',
+      currentSongIndex: 0,
+      songs: [
+        { id: 'song_1', title: 'Alex C., Yass - Doktorspiele', src: 'music/doktorspiele.mp3' },
+        { id: 'song_2', title: 'Clara Le Bouar - Sweet', src: 'music/sweet.mp3' },
+        { id: 'song_3', title: 'Gracie Abrams - Best', src: 'music/best.mp3' },
+        { id: 'song_4', title: 'JONY - Титры', src: 'music/titri.mp3' },
+        { id: 'song_5', title: 'Sex Brain - K.', src: 'music/k.mp3' },
+        { id: 'song_6', title: 'Shye - Love U', src: 'music/love-u.mp3' },
+        { id: 'song_7', title: 'Sydney Rose - We Hug Now', src: 'music/we-hug-now.mp3' }
+      ],
+      letters: [
+        {
+          id: 'cap_001', number: 'كبسولة #001', title: 'كبسولة #001 — For u my S', date: '2026-06-25', timeLabel: 'ليلاً', category: 'غزل', unread: false,
+          body: `تعرفينني، أحب القراءة بشدّة كرهي للكتابة، ومع ذلك ها أنا أكتب لك،\nخصيصا لأجلك، أتعرفين ما معنى أن يكتب لك شخص لا يحب الكتابة؟\nولكن هذا لا يهم، يُعجبني أن أكتب لك هاهنا والآن\nانت نائمة معي الآن بجانبي بعيدًا عني لكنك معي\nيكفيني هذا حاليًا، مكتف بك عكس ماتفكّرين، وعكس ما تعتقدين ..\nأفكر بك حتى عندما لا تكونين معي، حتى وأنا نائم، حلمت بك!\nلك أن تتخيلي إنسانًا لم يحلم بأحد غيرك، بغض النظر عن ماهية هذا الحلم\nوبغض النظر عن جماله ومتعته، حلمت بك عسلي !\nوسعدت بهذا أكثر منك، ليس لأنه لم يكن يهمك، كنتي مهتمة وسعيدة،\nأدري، لكن سعادتي كانت أكبر بكثير من سعادتك، أثبتتلي نفسي أنني أحبك،\nوفعلاً كنت ولازلت وسأستمر بحبي لك طول المدى .\nFor u my S`,
+          literaryLine: 'وكان الليل يومها أقرب إلي منها، لكنه لم يستطع أن يأخذها من قلبي.',
+          unsaid: 'ظننت أن قربها سيكفيني، ثم اكتشفت أن القلب لا يكتفي بمن يحب ... بل يكتب عنه.',
+          footnote: 'أول كبسولة محفوظة في دفتر الحبر؛ كتبها من لا يحب الكتابة خصيصًا لها.'
+        },
+        {
+          id: 'cap_002', number: 'كبسولة #002', title: 'كبسولة #002 — عتابٌ هادئ ودقيقةٌ لي', date: '2026-07-02', timeLabel: 'لم أحفظ الساعة ... لكنني أحفظ الشعور', category: 'شوق', unread: false,
+          body: `لكني حبيبتي حائر ، أمشاعري أهم ام مشاعرك ...\nلا ليس هذا المعنى وليس هذا المقصد بطبيعتي وبحبي لك جميلتي\nأقدس مشاعرك أكثر من أي شيء، أكثر من مشاعري حتى، لكني بشر صحيح،\nورجل مثل باقي الرجال، إنّي مكابر بين أوساط الرّجال، ولا أكون بين أوساط\nالنساء لكي أكابر أصلاً، بيد أنه حين أكون معك فلل كبر لي ...\nيؤذيني هذا أحيانًا، أعلم.. أدري.. انت حبيبتي والكبر لباقي الناس وليس لك،\nلكن عذابي الجميل، أيمكنك التفكير بي أحيانا ؟ في وقت فراغك على الأقل،\nدقيقة واحدة من يومك سُمّي الحلو، فكّري بمشاعري قليلاً، قليلاً فقط،\nلمرة واحدة في حياتك فكري بي عوضاً عن نفسك، او فكري في وفكري\nبنفسك في الوقت ذاته، لا اطلب الكثير، فكّري بي فقط وسأكون ممتنا`,
+          literaryLine: 'وكان العتاب يومها، ليس غضبًا بل صورة أخرى من صور الحب.',
+          unsaid: 'لم أكن أبحث عن انتصار في الحديث، بل عن مكان صغير في قلبها، أفكر فيه بي كما أفكر بها.',
+          footnote: 'رجاءٌ رقيقٌ من قلبٍ يقدّس مشاعرها ويطلب منها دقيقةً واحدةً فقط.'
+        },
+        {
+          id: 'cap_003', number: 'كبسولة #003', title: 'كبسولة #003 — فرحتي بفرحكِ', date: '2026-07-07', timeLabel: '08:23 م', category: 'فرح', unread: false,
+          body: `هي سعيدة الآن، حبيبة الرّوح خفيفة الروح، لطيفة.\nضحكتها أسيرة وصوتها لم أسمع أعذب منه ولا أنقى،\nولأن مزاجها جميل منحتني بعض الهبات صور ليومها، وبعضها صورها،\nتعلم أنها تُسعدني بهذا ولكنها لا تعلم إلى أي حد،\nتمنعني عنها عمدًا ولا أدري لم، وتمنحني أحياناً وأظل تحت تأثير الصدمة\nمتأملا حلاوتها،\nهي هكذا الوضع بيدها وهي تدري، كما يقول المتنبي " فيك الخصام وأنت\nالخصم والحكم " .\nأنا سعيد الآن لأنها سعيدة ولأني نلت منها بعض من مصادر سعادتي التي\nيمكن أن تقدمها لي،\nتركتني الآن لدقائق تلبية لنداء أهلها، فهل في يوم من الأيام تترك أهلها\nلتلبي لي ندائي ؟\nإن شاء الله، وسأفعل ما يلزم لتحقيق ذلك .\nأحبك عسلي`,
+          literaryLine: 'وكانت السعادة لحظتها لا في امتلاكها، بل في رؤيتها سعيدة.',
+          unsaid: 'لم تكن الصور هدايا عابرة، بل كانت دليلا صغيرًا على أن جزءًا من عالمها وصل إلي.',
+          footnote: 'كبسولة فرحٍ ودهشةٍ حين أضاءت يومها ضحكتُها وجمالُها.'
+        },
+        {
+          id: 'cap_005', number: 'كبسولة #005', title: 'كبسولة #005 — اعتذارُ آخرِ الليل', date: '2026-07-07', timeLabel: '03:17 ص', category: 'اعترافات', unread: false,
+          body: `وحيدًا في هذه الليلة بصحبتي كتابي، بينما حبيبة القلب بين أحضان النوم...\nجميلتي النائمة، إنّي هاهنا أكتب لأجلك، قلتِ في عدة مواضع وعدة مرات إنكِ تحبين أن يكتب لكِ شخص يحبكِ، وأنا أفعل ذلك لأجلكِ وحدكِ...\nملكتي.. مصدر سعادتي اعفِ عنّي، فليس لي سعادة بدونك.\nأحبك عسلي`,
+          literaryLine: 'وكان الليل يومها هادئًا من حولي، إلا من قلبي الذي لم يعرف كيف ينام.',
+          unsaid: 'لم أكتب لأعتذر فحسب، بل لأنني كنت أخشى أن يسبق الصباحُ اعتذاري.',
+          footnote: 'مقتبسٌ من دفتر الكبسولات؛ أكثر الاعتذارات صدقًا هي التي تُكتب.'
+        },
+        {
+          id: 'cap_011', number: 'كبسولة #011', title: 'كبسولة #011 — جسرٌ من الحبّ رغم البعد', date: '2026-08-16', timeLabel: 'ليلاً', category: 'ذكريات', unread: false,
+          body: `السادس عشر من أغسطس.\nمضى أسبوع لنا على حال واحد... نائمٌ بالوقت الذي هي فيه مستيقظة، ونائمةٌ بالوقت الذي أنا به مستيقظ...\nلكنني لازلتُ واقفًا، سأجاهد لأجل هذا الحب، سأبنيه وسأسكنه، رغم بعدنا.`,
+          literaryLine: 'وكان البعد يومها يكبر بين خطوتين، وأنا أحاول أن أبني جسرًا من الحب.',
+          unsaid: 'لم أكن أكتب لأنني متأكد من أننا سنبقى، بل لأنني لم أكن مستعدًا لأن أترك النهاية تختارنا.',
+          footnote: 'مقتبسٌ من دفتر الكبسولات؛ قرارٌ بالاستمرار رغم المسافة.'
+        }
+      ],
+      myRecordings: [
+        { id: 'my_v1', title: 'تسجيلي الأول إليكِ', date: 'محفوظ في القصر', src: 'audio/my-voice-1.m4a' },
+        { id: 'my_v2', title: 'تسجيلي الثاني إليكِ', date: 'محفوظ في القصر', src: 'audio/my-voice-2.m4a' }
+      ],
+      herRecordings: [
+        { id: 'her_v1', title: 'رسالتكِ الصوتية #١', date: 'مقتنيات ثمينة', src: 'audio/her-voice-1.m4a' },
+        { id: 'her_v2', title: 'رسالتكِ الصوتية #٢', date: 'مقتنيات ثمينة', src: 'audio/her-voice-2.m4a' },
+        { id: 'her_v3', title: 'رسالتكِ الصوتية #٣', date: 'مقتنيات ثمينة', src: 'audio/her-voice-3.m4a' },
+        { id: 'her_v4', title: 'رسالتكِ الصوتية #٤', date: 'مقتنيات ثمينة', src: 'audio/her-voice-4.m4a' }
+      ],
+      museumPhotos: [
+        { id: 'mp_journey_map', title: 'خريطة رحلة العمر بين ليبيا والعراق', caption: 'مسافةٌ بين بلدَين وقلبٌ واحدٌ يجمعنا؛ محطاتُ الحلمِ واللقاءِ والاستقرار.', img: 'images/map.jpg', type: 'standard' },
+        { id: 'mp_first_note', title: 'أول مخطوطة كتبتُها لكِ — For u my S', caption: '«أحبُّ القراءة بشدّة كرهي للكتابة، ومع ذلك ها أنا أكتب لكِ، خصيصًا لأجلكِ...»', img: 'images/first-writing.jpg', type: 'cropped-note' },
+        { id: 'mp_first_meet', title: 'بداية الحكاية — First Meet', caption: 'اللحظة الأولى التي انفتح فيها باب هذا العمر الجديد.', img: 'images/first-meet.jpg', type: 'standard' },
+        { id: 'mp_moon', title: 'قمرٌ يجمع سماءين في شتاء ٢٠٢٧', caption: 'القمر ذاته الذي أراه من ليبيا وتراه عيناكِ في العراق، شاهدًا على وعدنا باللقاء.', img: 'images/moon.jpg', type: 'standard' }
+      ],
+      dreams: [
+        { id: 'd1', text: 'أن نحتفل معًا في عام ٢٠٢٧ تحت سماءٍ واحدة دون فواصل ولا شاشات.', done: false },
+        { id: 'd2', text: 'لقاؤنا الأول الذي ننسى فيه كلَّ المسافات بين ليبيا والعراق.', done: false },
+        { id: 'd3', text: 'حديثٌ طويلٌ هادئ في شتاءٍ دافئ يجمعنا أخيرًا.', done: false },
+        { id: 'd4', text: 'بيتٌ يضمُّ ضحكتَكِ ويحفظُ كلَّ كبسولاتِ حبرنا.', done: false }
+      ],
+      petNames: [
+        { name: 'شهد', note: 'الاسمُ الذي إذا مرَّ في خاطري أزهرَ المكانُ وحلا الكلام.' },
+        { name: 'حبيبتي', note: 'أصدقُ كلمةٍ أبدأُ بها يومي وأختمُ بها ليلَ شتاء ٢٠٢٧.' },
+        { name: 'شهودتي', note: 'ياءُ النسبةِ هنا تعني أنَّكِ لي وحدي في القلبِ والدعاء.' },
+        { name: 'عسلي', note: 'لأنَّ حضورَكِ في أيامي حلوٌ لا يُملّ مهما تكرّر.' },
+        { name: 'شهوده', note: 'نداءٌ قريبٌ دافئ يخرجُ من القلبِ بلا كلفة.' },
+        { name: 'قلبي', note: 'لأنَّ نبضِي صار يسكنُ فيكِ قبل أن يسكنَ في صدري.' },
+        { name: 'حبي', note: 'خلاصةُ كلِّ ما أشعرُ به حين يطولُ البعدُ ويشتدُّ الشوق.' },
+        { name: 'حب حياتي', note: 'العنوانُ الكبيرُ لكلِّ فصلٍ أكتبهُ في عام ٢٠٢٧ وما بعده.' }
+      ],
+      fountainVerses: [
+        { verse: '«وفيكِ الخصامُ وأنتِ الخصمُ والحكمُ، وأنتِ المنى والقلبُ والروحُ والكلمُ»', caption: 'من وحي فرحةِ اللقاء والوفاء' },
+        { verse: '«وما كان هذا النصُّ إلا محاولةً أُخرى، لأقولَ في مطلعِ ٢٠٢٧: أحبُّكِ»', caption: 'من كبسولاتِ الحبر' },
+        { verse: '«وإنَّ اشتياقي لو تقسّمَ في الورى، لأغرقَ في بحرِ الحنينِ بلادَا»', caption: 'بين ليبيا والعراق' }
+      ],
+      confessions: [
+        { title: 'اعترافٌ في ليلةِ رأس السنة ٢٠٢٧', body: 'أعترفُ لكِ حبيبتي أنَّكِ أجملُ ما دخلَ أيامي، وأنَّ قلبي يختارُكِ في كلِّ عامٍ جديدٍ بصدقٍ لا يخبو. حتى حين يشتدُّ بردُ الشتاء، يبقى دفءُ اسمِكِ أمانًا لا يغيب.' },
+        { title: 'اعترافُ من لا يحبُّ الكتابة', body: 'أعترفُ أنَّني لستُ من عشّاق الكتابة، لكنَّني حين أكتبُ لكِ أشعرُ أنَّ الحروفَ تكتسبُ روحًا؛ لأنَّكِ أنتِ المعنى الذي يقفُ خلفَ كلِّ سطر.' },
+        { title: 'اعترافُ المسافةِ بين ليبيا والعراق', body: 'أعترفُ أنَّ المسافةَ بيننا ليست سهلةً أبدًا، لكنَّها علّمتني أنَّ الحبَّ الحقيقيَّ يثبتُ بالصبرِ والاهتمام، وأنَّ انتظارَكِ يستحقُّ كلَّ خطوة.' }
+      ],
+      milestones: [
+        { date: '2027-01-01', title: 'ليلة رأس السنة ٢٠٢٧ — إهداء القصر', note: 'أرسلتُ لكِ هذا القصرَ عند منتصف الليلِ ليبدأ عامُنا الجديدُ بحبٍّ ونور.' },
+        { date: '2005-04-30', title: 'عيد ميلادي (٣٠ أبريل ٢٠٠٥)', note: 'اليوم الذي وُلدتُ فيه، ومفتاحٌ من مفاتيحِ خزينة القصر.' },
+        { date: '2005-10-15', title: 'عيد ميلاد شهد (١٥ أكتوبر ٢٠٠٥)', note: 'اليومُ الذي أضاءَ الدنيا بوجودِكِ شهودتي.' },
+        { date: '2026-06-25', title: 'كبسولة #001 — For u my S', note: 'أول كبسولةٍ محفوظةٍ في مكتبة القصر.' },
+        { date: '2033-04-01', title: 'الموعد المرتقب للقاء (١ أبريل ٢٠٣٣)', note: 'اليوم الذي نلتقي فيه أخيرًا بإذن الله بعد طولِ الانتظار.' }
+      ]
+    };
+
+    let state = loadState();
+    let currentCategory = 'الكل';
+    let sortAsc = true;
+    let revealObserver = null;
+
+    const SITE_FONTS = {
+      ibm: 'IBM Plex Sans Arabic',
+      cairo: 'Cairo',
+      tajawal: 'Tajawal',
+      noto: 'Noto Sans Arabic',
+      almarai: 'Almarai'
+    };
+    function applyFontPreset(fontKey = null, persist = false) {
+      let key = fontKey;
+      if (!key) {
+        key = 'ibm';
+        try { key = localStorage.getItem('qasrShahadUniformFont') || key; } catch (_) {}
+      }
+      if (!Object.prototype.hasOwnProperty.call(SITE_FONTS, key)) key = 'ibm';
+      document.documentElement.style.setProperty('--site-font', `'${SITE_FONTS[key]}'`);
+      const sel = document.getElementById('fontSelector');
+      if (sel) sel.value = key;
+      if (persist) {
+        try { localStorage.setItem('qasrShahadUniformFont', key); } catch (_) {}
+      }
+    }
+
+    function changeFontPreset(key) {
+      applyFontPreset(key, true);
+      state.fontPreset = key;
+      saveState();
+      toast('تم تغيير خط الموقع بنجاح.');
+    }
+
+    function observeScrollReveals() {
+      if (revealObserver) revealObserver.disconnect();
+      const targets = document.querySelectorAll('.room-sec:not(.hidden) article, .room-sec:not(.hidden) .grid > div, .room-sec:not(.hidden) blockquote, .room-sec:not(.hidden) h2, .room-sec:not(.hidden) h3');
+      targets.forEach((el, idx) => {
+        el.classList.add('reveal-item');
+        el.style.transitionDelay = `${Math.min((idx % 6) * 70, 350)}ms`;
+        el.classList.remove('is-visible');
+      });
+
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+      targets.forEach((el) => revealObserver.observe(el));
+    }
+    let whisperIdx = 0;
+    let treeCount = 0;
+    let verseIdx = 0;
+    let petIdx = 0;
+    let butterflyWishes = [...DEFAULT_STATE.dreams.map((_, i) => [
+      'فراشةُ ٢٠٢٧: أن يكتبَ اللهُ لنا عامًا مليئًا بالسكينة واللقاء.',
+      'فراشةُ الوفاء: أن تبقى ضحكتُكِ حاضرةً في كلِّ يوم.',
+      'فراشةُ الطمأنينة: أن يطمئنَّ قلبُكِ دائمًا بحبّي لكِ.',
+      'فراشةُ المسافة: أن تقتربَ الخطواتُ حتى يزولَ البعد.'
+    ][i])];
+    let selectedStar = -1, hoveredStar = -1;
+    let mapInstance = null;
+    let museumRendered = false;
+    let backgroundPreloadStarted = false;
+    let slideIdx = 0, slideTimer = null, slideAuto = true;
+    const audio = document.getElementById('palaceAudio');
+
+    function startBackgroundPreload() {
+      if (backgroundPreloadStarted) return;
+      backgroundPreloadStarted = true;
+
+      // تحميل بقية الأغاني بالتتابع بعد دخول الزائرة، دون سحب الصور والتسجيلات كلها للشبكة.
+      const otherSongs = state.songs
+        .filter((_, idx) => idx !== state.currentSongIndex)
+        .map((s) => s.src);
+
+      let cursor = 0;
+      const loadNext = () => {
+        if (cursor >= otherSongs.length) return;
+        if (document.visibilityState === 'hidden') {
+          document.addEventListener('visibilitychange', loadNext, { once: true });
+          return;
+        }
+        const src = otherSongs[cursor++];
+        fetch(src, { cache: 'force-cache' })
+          .catch(() => {})
+          .finally(() => setTimeout(loadNext, 900));
+      };
+
+      // اترك وقتًا لظهور الصفحة وبدء الأغنية قبل تنزيل بقية ملفات الموسيقى.
+      const begin = () => setTimeout(loadNext, 5000);
+      if ('requestIdleCallback' in window) requestIdleCallback(begin, { timeout: 7000 });
+      else begin();
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const saved = JSON.parse(raw);
+        const merged = { ...structuredClone(DEFAULT_STATE), ...saved };
+        for (const listName of ['myRecordings', 'herRecordings']) {
+          if (Array.isArray(merged[listName])) {
+            merged[listName] = merged[listName].map(record => ({
+              ...record,
+              src: String(record.src || '').replace(/^audio\/(.+)\.mp3$/i, 'audio/$1.m4a')
+            }));
+          }
+        }
+        return merged;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+    function toast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('opacity-0'), 3200);
+    }
+    function formatClock(s) {
+      if (!isFinite(s) || s < 0) return '00:00';
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    }
+    function formatDate(d) {
+      const dt = new Date(d);
+      return isNaN(dt.getTime()) ? d : dt.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+    function normKey(v) { return String(v || '').trim().replace(/\s+/g, ''); }
+
+    // المقدمة
+    setTimeout(() => document.getElementById('introL1').classList.remove('opacity-0'), 400);
+    setTimeout(() => document.getElementById('introL2').classList.remove('opacity-0'), 1400);
+    setTimeout(() => {
+      document.getElementById('introL3').classList.remove('opacity-0');
+      document.getElementById('introAura').classList.remove('opacity-0');
+    }, 2400);
+    setTimeout(() => document.getElementById('introBtns').classList.remove('opacity-0'), 3200);
+
+    function enterPalace(withMusic) {
+      const cur = document.getElementById('introCurtain');
+      cur.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => cur.classList.add('hidden'), 700);
+      triggerCelebration();
+      if (withMusic) {
+        loadSong(state.currentSongIndex, true);
+      } else {
+        startBackgroundPreload();
+      }
+    }
+    function renderSnow() {
+      const layer = document.getElementById('snowLayer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      if (!state.snowEnabled) return;
+      const isDay = state.theme === 'day';
+      const count = 24;
+      for (let i = 0; i < count; i++) {
+        const f = document.createElement('div');
+        const left = `${(i * 4.3) % 100}%`;
+        const size = 3 + (i % 4);
+        const dur = 9 + (i % 8) * 1.4;
+        const delay = (i % 7) * 1.1;
+        f.style.cssText = `position:fixed;top:-12px;left:${left};width:${size}px;height:${size}px;border-radius:9999px;background:${isDay ? 'rgba(114,9,35,0.22)' : 'rgba(255,250,240,0.85)'};box-shadow:0 0 8px rgba(245,230,179,0.55);animation:snowFall ${dur}s linear ${delay}s infinite;`;
+        layer.appendChild(f);
+      }
+    }
+    function toggleSnow() {
+      state.snowEnabled = !state.snowEnabled;
+      saveState(); renderSnow();
+      toast(state.snowEnabled ? 'تم تشغيل الثلج ❄️' : 'تم إيقاف الثلج');
+    }
+    function triggerCelebration() {
+      const layer = document.getElementById('fireworksLayer');
+      const colors = ['#d4af37', '#f5e6b3', '#ff4d6d', '#ffb703', '#ffffff'];
+      [0.25, 0.5, 0.75].forEach((r, idx) => {
+        const cx = window.innerWidth * r, cy = window.innerHeight * (idx === 1 ? 0.22 : 0.3);
+        for (let i = 0; i < 16; i++) {
+          const ang = (Math.PI * 2 * i) / 16, dist = 65 + Math.random() * 100;
+          const sp = document.createElement('div');
+          sp.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:8px;height:8px;border-radius:9999px;background:${colors[(i+idx)%colors.length]};box-shadow:0 0 10px ${colors[(i+idx)%colors.length]};--dx:${Math.cos(ang)*dist}px;--dy:${Math.sin(ang)*dist}px;animation:sparkBurst 1.3s ease-out forwards;`;
+          layer.appendChild(sp);
+          setTimeout(() => sp.remove(), 1350);
+        }
+      });
+      toast('🎆 كل عامٍ وأنتِ نورُ قصرِي في ٢٠٢٧ شهودتي 🎆');
+    }
+
+    // الوضع الليلي/النهاري
+    function applyTheme() {
+      const isDay = state.theme === 'day';
+      document.documentElement.classList.toggle('day-mode', isDay);
+      document.documentElement.classList.toggle('dark', !isDay);
+      document.getElementById('themeIcon').textContent = isDay ? '🌙' : '☀️';
+      document.getElementById('themeLabel').textContent = isDay ? 'ليلي' : 'نهاري';
+      const hdr = document.getElementById('palaceHeader');
+      hdr.className = `sticky top-0 z-40 border-b border-[#d4af37]/25 backdrop-blur-xl transition-colors duration-500 ${isDay ? 'bg-[#fbf6ee]/90' : 'bg-[#140308]/85'}`;
+      renderSnow();
+    }
+    function toggleTheme() {
+      state.theme = state.theme === 'day' ? 'dark' : 'day';
+      saveState(); applyTheme();
+    }
+
+    // التنقل
+    function navigateRoom(room) {
+      state.currentRoom = room; saveState();
+      document.querySelectorAll('.room-sec').forEach(s => s.classList.toggle('hidden', s.id !== `room-${room}`));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.nav === room;
+        b.className = `nav-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border cursor-pointer transition-all ${active ? 'bg-[#720923] text-[#f5e6b3] border-[#d4af37]/80' : 'border-transparent hover:border-[#d4af37]/35 opacity-85'} ${b.id==='secretNavBtn' && !(state.secretDiscovered||state.secretUnlocked)?'hidden':''}`;
+      });
+      if (room === 'map') setTimeout(() => initMap('route'), 100);
+      if (room === 'museum' && !museumRendered) { museumRendered = true; renderMuseum(); }
+      if (room === 'balcony') setTimeout(startStarsLoop, 80);
+      setTimeout(observeScrollReveals, 50);
+    }
+
+    function discoverSecretRoom() {
+      state.secretDiscovered = true; saveState();
+      document.getElementById('secretNavBtn').classList.remove('hidden');
+      toast('ظهر باب «غرفة الأسرار» في شريط التنقل 🗝️');
+    }
+
+    // الموسيقى
+    function toggleMusicPanel(open) {
+      document.getElementById('musicFab').classList.toggle('hidden', open);
+      document.getElementById('musicPanel').classList.toggle('hidden', !open);
+      renderPlaylist();
+    }
+    function loadSong(idx, playNow) {
+      state.currentSongIndex = ((idx % state.songs.length) + state.songs.length) % state.songs.length;
+      saveState();
+      const s = state.songs[state.currentSongIndex];
+      document.getElementById('musicTitle').textContent = s.title;
+      audio.preload = 'auto';
+      document.getElementById('palaceAudioSource').src = s.src;
+      audio.load();
+      renderPlaylist();
+      if (playNow) {
+        audio.play()
+          .then(() => {
+            updatePlayUI();
+            startBackgroundPreload();
+          })
+          .catch(() => {
+            updatePlayUI();
+            startBackgroundPreload();
+          });
+      }
+    }
+    function togglePlay() {
+      if (!audio.currentSrc) loadSong(state.currentSongIndex, false);
+      if (audio.paused) audio.play().then(updatePlayUI).catch(() => toast('تعذّر تشغيل الملف الصوتي.'));
+      else { audio.pause(); updatePlayUI(); }
+    }
+    function prevSong() { loadSong(state.currentSongIndex - 1, true); }
+    function nextSong() { loadSong(state.currentSongIndex + 1, true); }
+    function seekAudio(v) { if (isFinite(audio.duration)) audio.currentTime = Number(v); }
+    function toggleMute() { audio.muted = !audio.muted; document.getElementById('muteBtn').textContent = audio.muted ? '🔇' : '🔊'; }
+    function updatePlayUI() {
+      document.getElementById('musicPlayBtn').textContent = audio.paused ? '▶ تشغيل' : '⏸ إيقاف';
+      renderPlaylist();
+    }
+    function renderPlaylist() {
+      const box = document.getElementById('playlistBox');
+      box.innerHTML = state.songs.map((s, i) => `
+        <button onclick="loadSong(${i},true)" class="w-full text-right px-3 py-1.5 rounded-xl text-xs truncate cursor-pointer ${i===state.currentSongIndex?'bg-[#720923] text-[#f5e6b3] border border-[#d4af37]/60':'hover:bg-white/5 opacity-85'}">
+          ${i===state.currentSongIndex && !audio.paused ? '▶ ' : ''}${s.title}
+        </button>
+      `).join('');
+    }
+    audio.addEventListener('timeupdate', () => {
+      document.getElementById('musicCur').textContent = formatClock(audio.currentTime);
+      document.getElementById('musicDur').textContent = formatClock(audio.duration);
+      const sl = document.getElementById('musicSeek');
+      sl.max = audio.duration || 100; sl.value = audio.currentTime || 0;
+    });
+    audio.addEventListener('ended', nextSong);
+    audio.addEventListener('play', updatePlayUI);
+    audio.addEventListener('pause', updatePlayUI);
+
+    // الكبسولات
+    function renderLibrary() {
+      const present = new Set(state.letters.filter(l => !l.unread).map(l => l.category));
+      const cats = ['الكل', ...['غزل','شوق','فرح','اعترافات','ذكريات'].filter(c => present.has(c))];
+      document.getElementById('categoryBar').innerHTML = cats.map(c => `
+        <button onclick="currentCategory='${c}';renderLibrary();" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm border cursor-pointer ${currentCategory===c?'bg-[#720923] border-[#d4af37] text-[#f5e6b3]':'border-[#d4af37]/30'}">${c}</button>
+      `).join('');
+      const list = state.letters.filter(l => !l.unread && (currentCategory==='الكل' || l.category===currentCategory))
+        .sort((a,b) => sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+      document.getElementById('lettersGrid').innerHTML = list.map(l => `
+        <article class="rounded-3xl p-6 space-y-4 border border-[#d4af37]/40 bg-[#1c060d]/85 shadow-xl">
+          <div class="flex items-center justify-between text-xs text-[#d4af37]"><span>${l.number} • ${l.category}</span><span>${formatDate(l.date)} ${l.timeLabel?'• '+l.timeLabel:''}</span></div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">${l.title}</h3>
+          <div class="h-px bg-[#d4af37]/30"></div>
+          <p class="font-amiri text-lg sm:text-xl leading-[2] whitespace-pre-line opacity-95">${l.body}</p>
+          <div class="p-4 rounded-2xl border border-[#d4af37]/30 bg-black/25 space-y-1 font-amiri">
+            <div class="text-[#f5e6b3] text-lg">«${l.literaryLine}»</div>
+            <div class="text-sm text-[#d6c3a5]"><strong>ما لم يقله النص:</strong> ${l.unsaid}</div>
+          </div>
+          ${l.footnote?`<div class="text-xs opacity-75 italic">${l.footnote}</div>`:''}
+        </article>
+      `).join('');
+      document.getElementById('unreadBadge').textContent = state.unreadUnlocked ? '🔓 مفتوح' : '🔒 مغلق';
+      document.getElementById('unreadBox').classList.toggle('hidden', state.unreadUnlocked);
+      document.getElementById('unreadContent').classList.toggle('hidden', !state.unreadUnlocked);
+      setTimeout(observeScrollReveals, 50);
+    }
+    function toggleSortOrder() {
+      sortAsc = !sortAsc;
+      document.getElementById('sortLabel').textContent = sortAsc ? 'الأقدم ← الأحدث' : 'الأحدث ← الأقدم';
+      renderLibrary();
+    }
+    function unlockUnread() {
+      if (['15/10/2005','30/04/2005','2005-10-15','2005-04-30'].includes(normKey(document.getElementById('unreadKeyInput').value))) {
+        state.unreadUnlocked = true; saveState(); renderLibrary(); toast('تم فتح الخزينة.');
+      } else toast('التاريخ غير مطابق.');
+    }
+
+    // المتحف
+    function renderMuseum() {
+      const renderV = (id, arr) => {
+        document.getElementById(id).innerHTML = arr.map(r => `
+          <div class="p-3 rounded-2xl border border-[#d4af37]/25 bg-black/20 space-y-1.5">
+            <div class="flex justify-between text-sm font-amiri text-[#f5e6b3]"><span>${r.title}</span><span class="text-xs opacity-70">${r.date}</span></div>
+            <audio controls preload="metadata" class="w-full h-9"><source src="${r.src}" type="audio/mp4" /></audio>
+          </div>
+        `).join('');
+      };
+      renderV('myVoiceList', state.myRecordings);
+      renderV('herVoiceList', state.herRecordings);
+      document.getElementById('museumGallery').innerHTML = state.museumPhotos.map(p => `
+        <div class="rounded-2xl p-3 border border-[#d4af37]/25 bg-black/20 space-y-2">
+          <div class="${p.type==='cropped-note'?'cropped-note-frame':'h-48 rounded-xl overflow-hidden'}">
+            <img src="${p.img}" loading="lazy" decoding="async" alt="${p.title}" onclick="openLightbox('${p.title.replace(/'/g,"\\'")}','${p.img}','${p.caption.replace(/'/g,"\\'")}')" class="w-full h-full object-cover cursor-pointer" />
+          </div>
+          <h4 class="font-amiri text-lg font-bold text-[#d4af37] truncate">${p.title}</h4>
+          <p class="text-xs opacity-80">${p.caption}</p>
+        </div>
+      `).join('');
+      document.getElementById('timelineGrid').innerHTML = TIMELINE_FILES.map(f => {
+        const lbl = f.replace(/\.[^/.]+$/, '');
+        return `<div class="rounded-xl p-1.5 border border-[#d4af37]/20 bg-black/20 text-center space-y-1">
+          <img src="images/${f}" loading="lazy" decoding="async" alt="${lbl}" onclick="openLightbox('${lbl}','images/${f}','ذكرى محفوظة في الخط الزمني.')" class="w-full h-32 object-cover rounded-lg cursor-pointer" />
+          <div class="text-[10px] opacity-75 truncate">${lbl}</div>
+        </div>`;
+      }).join('');
+    }
+
+    // الخريطة
+    function initMap(mode) {
+      if (!window.L) return;
+      const libya = [32.8872, 13.1913], iraq = [33.3152, 44.3661];
+      if (!mapInstance) {
+        mapInstance = L.map('leafletMapBox', { center: [32.4, 28.8], zoom: 4, minZoom: 3, maxZoom: 14 });
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri World Imagery', maxZoom: 18 }).addTo(mapInstance);
+        const arc = [];
+        for (let i = 0; i <= 60; i++) {
+          const t = i / 60;
+          arc.push([libya[0] + (iraq[0] - libya[0]) * t + Math.sin(Math.PI * t) * 4.8, libya[1] + (iraq[1] - libya[1]) * t]);
+        }
+        L.polyline(arc, { color: '#720923', weight: 10, opacity: 0.55 }).addTo(mapInstance);
+        L.polyline(arc, { color: '#f5e6b3', weight: 3.5, dashArray: '10 8', opacity: 0.98 }).addTo(mapInstance);
+        const pin = (em) => L.divIcon({ className: '', html: `<div style="width:36px;height:36px;border-radius:9999px;background:linear-gradient(135deg,#8f0d2d,#2b0711);border:2px solid #f5e6b3;display:flex;align-items:center;justify-content:center;font-size:17px;">${em}</div>`, iconSize: [36,36], iconAnchor: [18,18] });
+        L.marker(libya, { icon: pin('🇱🇾') }).addTo(mapInstance).bindPopup('<strong>طرابلس • ليبيا</strong>');
+        L.marker(iraq, { icon: pin('🇮🇶') }).addTo(mapInstance).bindPopup('<strong>بغداد • العراق</strong>');
+      }
+      setTimeout(() => {
+        mapInstance.invalidateSize();
+        if (mode === 'libya') mapInstance.setView(libya, 6, { animate: true });
+        else if (mode === 'iraq') mapInstance.setView(iraq, 6, { animate: true });
+        else mapInstance.fitBounds([libya, iraq], { padding: [55, 55] });
+      }, 100);
+    }
+    function focusMap(m) { initMap(m); }
+
+    // شرفة النجوم
+    let starsRaf = null;
+    function startStarsLoop() {
+      cancelAnimationFrame(starsRaf);
+      const canvas = document.getElementById('starCanvas');
+      const ctx = canvas.getContext('2d');
+      let meteor = null;
+      canvas.onclick = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        let hit = -1, best = 42;
+        STARS_DATA.forEach((s, i) => { const d = Math.hypot(s.x * r.width - px, s.y * r.height - py); if (d < best) { best = d; hit = i; } });
+        if (hit !== -1) {
+          selectedStar = hit;
+          const box = document.getElementById('starWhisper');
+          box.textContent = STARS_DATA[hit].text;
+          box.classList.remove('hidden');
+        }
+      };
+      canvas.onmousemove = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const px = e.clientX - r.left, py = e.clientY - r.top;
+        let hit = -1, best = 42;
+        STARS_DATA.forEach((s, i) => { const d = Math.hypot(s.x * r.width - px, s.y * r.height - py); if (d < best) { best = d; hit = i; } });
+        hoveredStar = hit;
+      };
+      const draw = () => {
+        const r = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(300, r.width), h = Math.max(280, r.height);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const sky = ctx.createRadialGradient(w*0.5, h*0.35, 10, w*0.5, h*0.5, Math.max(w,h)*0.85);
+        sky.addColorStop(0, '#0f1c3a'); sky.addColorStop(0.45, '#070d1f'); sky.addColorStop(1, '#02040a');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+        const t = Date.now() * 0.0025;
+        BG_STARS.forEach(bs => {
+          const a = 0.22 + 0.68 * (0.5 + 0.5 * Math.sin(t + bs.phase));
+          ctx.beginPath(); ctx.arc(bs.x * w, bs.y * h, bs.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(235,244,255,${a.toFixed(2)})`; ctx.fill();
+        });
+        if (!meteor && Math.random() < 0.006) meteor = { x: Math.random()*w*0.7, y: Math.random()*h*0.3, vx: 6.5, vy: 2.8, life: 1 };
+        if (meteor) {
+          ctx.strokeStyle = `rgba(255,248,220,${meteor.life})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(meteor.x, meteor.y); ctx.lineTo(meteor.x - meteor.vx*14, meteor.y - meteor.vy*14); ctx.stroke();
+          meteor.x += meteor.vx; meteor.y += meteor.vy; meteor.life -= 0.025;
+          if (meteor.life <= 0) meteor = null;
+        }
+        STARS_DATA.forEach((s, i) => {
+          const act = i === selectedStar || i === hoveredStar;
+          const rad = (act ? 8.5 : 6.2) + Math.sin(t * 1.4 + i) * 1.2;
+          const cx = s.x * w, cy = s.y * h;
+          const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad * 3.8);
+          halo.addColorStop(0, act ? 'rgba(255,244,210,0.75)' : 'rgba(245,230,179,0.45)');
+          halo.addColorStop(1, 'rgba(212,175,55,0)');
+          ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, rad * 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, rad * 0.65, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+        });
+        starsRaf = requestAnimationFrame(draw);
+      };
+      starsRaf = requestAnimationFrame(draw);
+    }
+
+    function renderCountdown() {
+      const diff = Math.max(0, new Date(state.targetMeetingDate).getTime() - Date.now());
+      const units = [
+        { v: Math.floor(diff / (1000*60*60*24*365)), l: 'سنوات', max: 10 },
+        { v: Math.floor((diff / (1000*60*60*24)) % 365), l: 'أيام', max: 365 },
+        { v: Math.floor((diff / (1000*60*60)) % 24), l: 'ساعات', max: 24 },
+        { v: Math.floor((diff / (1000*60)) % 60), l: 'دقائق', max: 60 },
+        { v: Math.floor((diff / 1000) % 60), l: 'ثوانٍ', max: 60 }
+      ];
+      document.getElementById('countdownRings').innerHTML = units.map(u => {
+        const r = 26, c = 2 * Math.PI * r, off = c * (1 - Math.min(1, u.v / u.max));
+        return `<div class="flex flex-col items-center p-2 rounded-2xl border border-[#d4af37]/20 bg-black/25">
+          <div class="relative w-16 h-16 flex items-center justify-center">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(212,175,55,0.18)" stroke-width="4" />
+              <circle cx="32" cy="32" r="${r}" fill="none" stroke="#d4af37" stroke-width="4" stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round" />
+            </svg>
+            <span class="absolute font-amiri text-xl font-bold text-[#f5e6b3]">${u.v}</span>
+          </div>
+          <span class="text-[11px] opacity-80 mt-1">${u.l}</span>
+        </div>`;
+      }).join('');
+    }
+    function saveWish() {
+      const v = document.getElementById('wishInput').value.trim();
+      if (!v) return;
+      state.newYearWish2027 = v; saveState();
+      document.getElementById('wishDisplay').textContent = `«${v}»`;
+      toast('تم حفظ أمنيتكِ لعام ٢٠٢٧.');
+    }
+    function renderDreams() {
+      document.getElementById('dreamsGrid').innerHTML = state.dreams.map((d, i) => `
+        <button onclick="state.dreams[${i}].done=!state.dreams[${i}].done;saveState();renderDreams();" class="p-3.5 rounded-2xl border text-right flex items-center gap-2 cursor-pointer ${d.done?'border-[#d4af37] bg-[#720923]/30':'border-[#d4af37]/25 bg-black/20'}">
+          <span>${d.done?'✦':'✧'}</span><span class="font-amiri text-lg ${d.done?'line-through opacity-75':''}">${d.text}</span>
+        </button>
+      `).join('');
+    }
+    function addDream() {
+      const inp = document.getElementById('dreamInput');
+      if (!inp.value.trim()) return;
+      state.dreams.push({ id: 'd_'+Date.now(), text: inp.value.trim(), done: false });
+      inp.value = ''; saveState(); renderDreams();
+    }
+
+    // الحديقة
+    function bloomTree() {
+      const blooms = ['🌸 زهرةُ الوفاء: حبُّكِ ثابتٌ في قلبي مهما تبدّلت الفصول.','🌺 زهرةُ الطمأنينة: وجودُكِ في حياتي أمانٌ لا يُعوّض.','🌹 زهرةُ ٢٠٢٧: عامٌ جديدٌ نكتبُ فيه أجملَ فصولِ حكايتنا.','🌷 زهرةُ اللقاء: كلُّ يومٍ يمرُّ يقرّبنا خطوةً من بعضنا.'];
+      document.getElementById('treeMsg').textContent = blooms[treeCount % blooms.length];
+      if (treeCount < 8) document.getElementById('treeBlooms').innerHTML += '<span>🌸</span>';
+      treeCount++;
+    }
+    function nextVerse() {
+      const v = state.fountainVerses[verseIdx % state.fountainVerses.length];
+      document.getElementById('fountainVerse').textContent = v.verse;
+      document.getElementById('fountainCap').textContent = v.caption;
+      verseIdx++;
+    }
+    function renderGardenExtras() {
+      document.getElementById('butterfliesBox').innerHTML = butterflyWishes.map((w, i) => `
+        <button onclick="const b=document.getElementById('butterflyBanner');b.textContent='${w.replace(/'/g,"\\'")}';b.classList.remove('hidden');" class="px-4 py-2 rounded-full border border-[#d4af37]/40 bg-[#720923]/25 font-amiri text-lg cursor-pointer">🦋 فراشة #${i+1}</button>
+      `).join('');
+      document.getElementById('petGrid').innerHTML = state.petNames.map((p, i) => `
+        <button onclick="petIdx=${i};renderGardenExtras();" class="p-3 rounded-2xl border font-amiri text-xl font-bold cursor-pointer ${i===petIdx?'border-[#d4af37] bg-[#720923]/35 text-[#f5e6b3]':'border-[#d4af37]/25 bg-black/15'}">${p.name}</button>
+      `).join('');
+      const p = state.petNames[petIdx];
+      document.getElementById('petDetail').innerHTML = `<span class="text-[#d4af37] font-bold">«${p.name}»:</span> ${p.note}`;
+    }
+    function addButterfly() {
+      butterflyWishes.push('أمنيةٌ جديدة في ٢٠٢٧: أن نلتقي ونتقاسمَ فرحةَ الأيام القادمة.');
+      renderGardenExtras();
+    }
+
+    // الاعترافات والتقويم والأسرار
+    function renderConfessions() {
+      document.getElementById('confessionsGrid').innerHTML = state.confessions.map((c, i) => `
+        <div class="rounded-3xl p-6 sm:p-8 border border-[#d4af37]/40 bg-[#1c060d]/85 space-y-3">
+          <div class="text-xs text-[#d4af37]">اعتراف #${i+1}</div>
+          <h3 class="font-amiri text-2xl font-bold text-[#d4af37]">${c.title}</h3>
+          <div class="h-px bg-[#d4af37]/30"></div>
+          <p class="font-amiri text-xl leading-[2]">${c.body}</p>
+        </div>
+      `).join('');
+    }
+    function renderMilestones() {
+      document.getElementById('milestonesGrid').innerHTML = [...state.milestones].sort((a,b)=>a.date.localeCompare(b.date)).map(m => `
+        <div class="p-5 rounded-2xl border border-[#d4af37]/35 bg-[#260812]/70 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-amiri text-2xl font-bold text-[#d4af37]">${m.title}</h4>
+            <span class="text-xs px-3 py-1 rounded-full border border-[#d4af37]/35 bg-[#720923]/25">${formatDate(m.date)}</span>
+          </div>
+          <p class="font-amiri text-lg opacity-90">${m.note}</p>
+        </div>
+      `).join('');
+    }
+    function unlockSecret() {
+      const raw = document.getElementById('secretInput').value;
+      const ok = ['30/04/2005','15/10/2005','2005-04-30','2005-10-15'].includes(normKey(raw)) || (raw.includes('ليبيا') && raw.includes('العراق'));
+      if (ok) {
+        state.secretUnlocked = true; state.secretDiscovered = true; saveState();
+        document.getElementById('secretLockBox').classList.add('hidden');
+        document.getElementById('secretContent').classList.remove('hidden');
+        toast('فُتحت غرفة الأسرار 🗝️');
+      } else document.getElementById('secretMsg').textContent = 'تلميح: جرّبي 15/10/2005 أو 30/04/2005 أو ليبيا والعراق.';
+    }
+
+    // Lightbox & Slideshow
+    function openLightbox(t, img, cap) {
+      document.getElementById('lbTitle').textContent = t;
+      document.getElementById('lbImg').src = img;
+      document.getElementById('lbCap').textContent = cap;
+      const m = document.getElementById('lightboxModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeLightbox() { const m = document.getElementById('lightboxModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function updateSlide() {
+      const f = TIMELINE_FILES[slideIdx];
+      document.getElementById('slideTitle').textContent = f.replace(/\.[^/.]+$/, '');
+      document.getElementById('slideImg').src = `images/${f}`;
+      document.getElementById('slideCounter').textContent = `${slideIdx+1} / ${TIMELINE_FILES.length}`;
+    }
+    function openSlideshow() {
+      slideIdx = 0; slideAuto = true; updateSlide();
+      const m = document.getElementById('slideshowModal'); m.classList.remove('hidden'); m.classList.add('flex');
+      clearInterval(slideTimer); slideTimer = setInterval(() => { if (slideAuto) stepSlide(1); }, 3200);
+    }
+    function stepSlide(d) { slideIdx = (slideIdx + d + TIMELINE_FILES.length) % TIMELINE_FILES.length; updateSlide(); }
+    function toggleSlideAuto() { slideAuto = !slideAuto; document.getElementById('slideAutoBtn').textContent = slideAuto ? '⏸ إيقاف مؤقت' : '▶ تشغيل'; }
+    function closeSlideshow() { clearInterval(slideTimer); const m = document.getElementById('slideshowModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    // تهيئة
+    applyTheme();
+    applyFontPreset();
+    renderLibrary();
+    renderDreams();
+    renderGardenExtras();
+    renderConfessions();
+    renderMilestones();
+    nextVerse();
+    document.getElementById('wishDisplay').textContent = `«${state.newYearWish2027}»`;
+    document.getElementById('musicTitle').textContent = state.songs[state.currentSongIndex].title;
+    // لا يبدأ تنزيل أي أغنية قبل اختيار الدخول مع الموسيقى.
+    audio.preload = 'none';
+    renderPlaylist();
+    navigateRoom(state.currentRoom || 'hall');
+    observeScrollReveals();
+    const rotateWhisper = () => {
+      const p = state.petNames[whisperIdx % state.petNames.length];
+      document.getElementById('rotatingWhisper').textContent = `«${p.name}» — ${p.note}`;
+      whisperIdx++;
+    };
+    rotateWhisper(); setInterval(rotateWhisper, 5200);
+    renderCountdown(); setInterval(renderCountdown, 1000);
+  </script>
+</body>
+</html>
